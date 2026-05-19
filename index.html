@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Healthcare Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+
+  <style>
+    /* ── Reset ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    button { font-family: inherit; cursor: pointer; }
+    img { display: block; }
+
+    /* ── Tokens ── */
+    :root {
+      --bg:            #F6F7FB;
+      --white:         #FFFFFF;
+      --teal:          #01F0D0;
+      --navy:          #072635;
+      --text:          #072635;
+      --muted:         #707070;
+      --border:        #E0E0E0;
+      --pink-bg:       #FFE6F1;
+      --blue-bg:       #E0F3FA;
+      --green-bg:      #DFFBEF;
+      --radius-lg:     16px;
+      --radius-sm:     8px;
+      --shadow:        0 2px 16px rgba(7,38,53,.07);
+    }
+
+    body {
+      font-family: 'Manrope', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ══════════════════════ NAVBAR ══════════════════════ */
+    .nav {
+      position: sticky;
+      top: 0;
+      z-index: 200;
+      background: var(--white);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 72px;
+      padding: 0 32px;
+      border-radius: 0 0 70px 70px;
+      box-shadow: var(--shadow);
+    }
+
+    /* Logo */
+    .nav-logo {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+    }
+    .nav-logo-mark {
+      width: 48px;
+      height: 48px;
+    }
+    .nav-logo-text {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--navy);
+      white-space: nowrap;
+    }
+
+    /* Nav links */
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      list-style: none;
+    }
+    .nav-links a {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border-radius: 41px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text);
+      text-decoration: none;
+      transition: background .15s;
+    }
+    .nav-links a:hover { background: var(--bg); }
+    .nav-links .active a {
+      background: var(--teal);
+      color: var(--navy);
+    }
+    .nav-links svg { flex-shrink: 0; }
+
+    /* Right side */
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .nav-doctor {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .nav-doctor-info { text-align: right; }
+    .nav-doctor-name { font-size: .875rem; font-weight: 700; }
+    .nav-doctor-role { font-size: .75rem; color: var(--muted); }
+    .nav-doctor-avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      object-fit: cover;
+    }
+    .nav-sep {
+      width: 1px;
+      height: 40px;
+      background: var(--border);
+    }
+    .nav-icon {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      transition: background .15s;
+    }
+    .nav-icon:hover { background: var(--bg); }
+
+    /* ══════════════════════ LAYOUT ══════════════════════ */
+    .app {
+      display: grid;
+      grid-template-columns: 280px 1fr 318px;
+      gap: 24px;
+      padding: 24px 28px 32px;
+      min-height: calc(100vh - 72px);
+    }
+
+    /* ══════════════════════ LEFT PANEL ══════════════════════ */
+    .panel-patients {
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow);
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 20px 16px;
+    }
+    .panel-head h2 {
+      font-size: 1.1rem;
+      font-weight: 800;
+    }
+    .icon-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      transition: background .15s;
+    }
+    .icon-btn:hover { background: var(--bg); }
+
+    .patient-list {
+      list-style: none;
+      overflow-y: auto;
+      flex: 1;
+      border-top: 1px solid var(--border);
+    }
+    .patient-list::-webkit-scrollbar { width: 4px; }
+    .patient-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    .patient-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background .12s;
+    }
+    .patient-card:hover { background: #f5fafa; }
+    .patient-card.is-active { background: var(--teal); }
+    .patient-card.is-active .pt-name,
+    .patient-card.is-active .pt-sub { color: var(--navy); }
+
+    .pt-avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+    .pt-body { flex: 1; min-width: 0; }
+    .pt-name  { font-size: .875rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pt-sub   { font-size: .75rem;  color: var(--muted); margin-top: 2px; }
+    .pt-more  { color: var(--muted); flex-shrink: 0; }
+
+    /* ══════════════════════ CENTER PANEL ══════════════════════ */
+    .center-col {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* Diagnosis History */
+    .card-bp {
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+    .card-bp-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .card-bp-head h2 { font-size: 1.1rem; font-weight: 800; }
+    .filter-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: .8125rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .filter-pill select {
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: .8125rem;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      outline: none;
+      appearance: none;
+    }
+
+    .bp-layout {
+      display: flex;
+      gap: 24px;
+      align-items: center;
+    }
+    .chart-wrap {
+      flex: 1;
+      position: relative;
+      height: 220px;
+    }
+    .bp-stats {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      min-width: 150px;
+    }
+    .bp-stat { padding: 12px 0; }
+    .bp-stat + .bp-stat { border-top: 1px solid var(--border); }
+    .bp-stat-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: .8125rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .dot-sys { background: #E66FD2; }
+    .dot-dia { background: #8C6FE6; }
+    .bp-stat-val {
+      font-size: 1.6rem;
+      font-weight: 800;
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+    .bp-stat-trend {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: .75rem;
+      color: var(--muted);
+    }
+
+    /* Diagnostic List */
+    .card-diag {
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+    .card-diag h2 { font-size: 1.1rem; font-weight: 800; margin-bottom: 16px; }
+
+    .diag-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .diag-table thead tr th {
+      background: var(--bg);
+      text-align: left;
+      font-size: .8rem;
+      font-weight: 700;
+      padding: 10px 14px;
+    }
+    .diag-table thead tr th:first-child { border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
+    .diag-table thead tr th:last-child  { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+    .diag-table tbody td {
+      padding: 12px 14px;
+      font-size: .875rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .diag-table tbody tr:last-child td { border-bottom: none; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 14px;
+      border-radius: 20px;
+      font-size: .75rem;
+      font-weight: 600;
+    }
+    .badge-active       { background: #D4F5E9; color: #067647; }
+    .badge-observation  { background: #FEF3C7; color: #92400E; }
+    .badge-cured        { background: #D1FAE5; color: #065F46; }
+    .badge-inactive     { background: #F3F4F6; color: #6B7280; }
+
+    /* ══════════════════════ RIGHT PANEL ══════════════════════ */
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Profile Card */
+    .card-profile {
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+    .profile-top {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .profile-avatar {
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      object-fit: cover;
+      margin-bottom: 12px;
+    }
+    .profile-name { font-size: 1.25rem; font-weight: 800; }
+    .profile-meta { font-size: .8rem; color: var(--muted); margin-top: 4px; }
+
+    .profile-details { padding-top: 16px; display: flex; flex-direction: column; gap: 14px; }
+    .detail-row { display: flex; align-items: center; gap: 12px; }
+    .detail-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .detail-label  { font-size: .75rem; color: var(--muted); margin-bottom: 2px; }
+    .detail-value  { font-size: .875rem; font-weight: 700; }
+
+    .btn-all-info {
+      display: block;
+      width: 100%;
+      margin-top: 20px;
+      padding: 12px;
+      background: transparent;
+      border: 2px solid var(--navy);
+      border-radius: 41px;
+      font-size: .875rem;
+      font-weight: 700;
+      color: var(--navy);
+      transition: background .15s;
+    }
+    .btn-all-info:hover { background: var(--bg); }
+
+    /* Vitals */
+    .vitals-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 14px;
+    }
+    .vital-card {
+      border-radius: var(--radius-lg);
+      padding: 18px 14px 14px;
+    }
+    .vital-card.blue  { background: var(--blue-bg); }
+    .vital-card.pink  { background: var(--pink-bg); }
+    .vital-card.green { background: var(--green-bg); }
+
+    .vital-icon-wrap { margin-bottom: 10px; }
+    .vital-icon-wrap img {
+      width: 48px;
+      height: 48px;
+      object-fit: contain;
+    }
+    .vital-label { font-size: .75rem; color: var(--muted); margin-bottom: 4px; }
+    .vital-val   { font-size: 1.3rem; font-weight: 800; }
+    .vital-trend {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 6px;
+      font-size: .72rem;
+      color: var(--muted);
+    }
+
+    /* Lab Results */
+    .card-labs {
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+    .card-labs h3 { font-size: 1rem; font-weight: 800; margin-bottom: 12px; }
+
+    .lab-list { list-style: none; }
+    .lab-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: .875rem;
+      font-weight: 600;
+    }
+    .lab-item:last-child { border-bottom: none; }
+    .lab-dl {
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      transition: background .12s;
+    }
+    .lab-dl:hover { background: var(--bg); }
+
+    /* ── Loading ── */
+    #loading-screen {
+      position: fixed;
+      inset: 0;
+      background: var(--white);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      gap: 16px;
+    }
+    .spinner {
+      width: 48px;
+      height: 48px;
+      border: 4px solid var(--border);
+      border-top-color: var(--teal);
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+    }
+    .loading-text { font-size: .9rem; font-weight: 600; color: var(--muted); }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    #error-banner {
+      display: none;
+      background: #FEE2E2;
+      color: #991B1B;
+      border-radius: var(--radius-sm);
+      padding: 14px 20px;
+      margin: 16px 28px;
+      font-size: .875rem;
+      font-weight: 600;
+    }
+
+    /* ── Helpers ── */
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════ LOADING ═══════════════════════ -->
+<div id="loading-screen">
+  <div class="spinner"></div>
+  <p class="loading-text">Loading patient data…</p>
+</div>
+
+<!-- ═══════════════════════ ERROR ═══════════════════════ -->
+<div id="error-banner"></div>
+
+<!-- ═══════════════════════ NAVBAR ═══════════════════════ -->
+<header class="nav">
+
+  <!-- Logo -->
+  <a href="#" class="nav-logo">
+    <svg class="nav-logo-mark" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect width="48" height="48" rx="12" fill="#01F0D0"/>
+      <path d="M21 9H27V21H39V27H27V39H21V27H9V21H21V9Z" fill="#072635"/>
+    </svg>
+    <span class="nav-logo-text">Tech<span style="color:#01F0D0;">Care</span></span>
+  </a>
+
+  <!-- Nav links -->
+  <ul class="nav-links">
+    <li>
+      <a href="#">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Overview
+      </a>
+    </li>
+    <li class="active">
+      <a href="#">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 20H7a5 5 0 01-5-5V9a5 5 0 015-5h10a5 5 0 015 5v6a5 5 0 01-5 5z"/><path d="M12 9v6M9 12h6"/></svg>
+        Patients
+      </a>
+    </li>
+    <li>
+      <a href="#">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        Schedule
+      </a>
+    </li>
+    <li>
+      <a href="#">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+        Message
+      </a>
+    </li>
+    <li>
+      <a href="#">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+        Transactions
+      </a>
+    </li>
+  </ul>
+
+  <!-- Right: Doctor + controls -->
+  <div class="nav-right">
+    <div class="nav-doctor">
+      <div class="nav-doctor-info">
+        <div class="nav-doctor-name">Dr. Jose Simmons</div>
+        <div class="nav-doctor-role">General Practitioner</div>
+      </div>
+      <img
+        src="https://fedskillstest.coalitiontechnologies.workers.dev"
+        alt="Dr. Jose Simmons"
+        class="nav-doctor-avatar"
+        onerror="this.src='https://ui-avatars.com/api/?name=Jose+Simmons&background=01F0D0&color=072635&bold=true&size=88'"
+      />
+    </div>
+    <div class="nav-sep"></div>
+    <button class="nav-icon" title="Settings" aria-label="Settings">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>
+      </svg>
+    </button>
+    <button class="nav-icon" title="More" aria-label="More options">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+    </button>
+  </div>
+</header>
+
+<!-- ═══════════════════════ APP GRID ═══════════════════════ -->
+<main class="app" id="app-grid">
+
+  <!-- ── LEFT: Patient List ── -->
+  <aside class="panel-patients">
+    <div class="panel-head">
+      <h2>Patients</h2>
+      <button class="icon-btn" aria-label="Search patients">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      </button>
+    </div>
+    <ul class="patient-list" id="patient-list">
+      <!-- populated by JS -->
+    </ul>
+  </aside>
+
+  <!-- ── CENTER ── -->
+  <section class="center-col">
+
+    <!-- BP / Diagnosis History -->
+    <div class="card-bp">
+      <div class="card-bp-head">
+        <h2>Diagnosis History</h2>
+        <div class="filter-pill">
+          <select id="bp-months-select" aria-label="Select month range">
+            <option value="6">Last 6 months</option>
+            <option value="12">Last 12 months</option>
+            <option value="24">Last 24 months</option>
+            <option value="all">All time</option>
+          </select>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        </div>
+      </div>
+
+      <div class="bp-layout">
+        <!-- Chart -->
+        <div class="chart-wrap">
+          <canvas id="bp-chart"></canvas>
+        </div>
+
+        <!-- Legend + stats -->
+        <div class="bp-stats">
+          <!-- Systolic -->
+          <div class="bp-stat">
+            <div class="bp-stat-label">
+              <span class="dot dot-sys"></span>
+              Systolic
+            </div>
+            <div class="bp-stat-val" id="sys-val">—</div>
+            <div class="bp-stat-trend" id="sys-trend">
+              <svg id="sys-arrow" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="18 15 12 9 6 15"/>
+              </svg>
+              <span id="sys-trend-text">—</span>
+            </div>
+          </div>
+          <!-- Diastolic -->
+          <div class="bp-stat">
+            <div class="bp-stat-label">
+              <span class="dot dot-dia"></span>
+              Diastolic
+            </div>
+            <div class="bp-stat-val" id="dia-val">—</div>
+            <div class="bp-stat-trend" id="dia-trend">
+              <svg id="dia-arrow" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 12 15 18 9"/>
+              </svg>
+              <span id="dia-trend-text">—</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Diagnostic List -->
+    <div class="card-diag">
+      <h2>Diagnostic List</h2>
+      <table class="diag-table">
+        <thead>
+          <tr>
+            <th>Problem / Diagnosis</th>
+            <th>Description</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="diag-tbody">
+          <!-- populated by JS -->
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ── RIGHT: Profile + vitals + labs ── -->
+  <aside class="right-col">
+
+    <!-- Profile -->
+    <div class="card-profile">
+      <div class="profile-top">
+        <img id="p-avatar" src="" alt="Patient" class="profile-avatar"
+             onerror="this.src='https://ui-avatars.com/api/?name=Patient&background=E0F3FA&color=072635&bold=true&size=200'" />
+        <div class="profile-name" id="p-name">—</div>
+        <div class="profile-meta" id="p-meta">—</div>
+      </div>
+
+      <div class="profile-details">
+        <!-- DOB -->
+        <div class="detail-row">
+          <div class="detail-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#072635" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          </div>
+          <div>
+            <div class="detail-label">Date Of Birth</div>
+            <div class="detail-value" id="p-dob">—</div>
+          </div>
+        </div>
+        <!-- Gender -->
+        <div class="detail-row">
+          <div class="detail-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#072635" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M5 20v-1a7 7 0 0114 0v1"/></svg>
+          </div>
+          <div>
+            <div class="detail-label">Gender</div>
+            <div class="detail-value" id="p-gender">—</div>
+          </div>
+        </div>
+        <!-- Phone -->
+        <div class="detail-row">
+          <div class="detail-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#072635" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 9.81a19.79 19.79 0 01-3-8.59A2 2 0 012.18 1H5.18A2 2 0 017 2.72c.32 1.48.81 2.92 1.46 4.28L6.94 8.52a16.07 16.07 0 007.54 7.54l1.52-1.52c1.37.65 2.8 1.14 4.28 1.46A2 2 0 0122 16.92z"/></svg>
+          </div>
+          <div>
+            <div class="detail-label">Contact Info.</div>
+            <div class="detail-value" id="p-phone">—</div>
+          </div>
+        </div>
+        <!-- Emergency -->
+        <div class="detail-row">
+          <div class="detail-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#072635" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 9.81a19.79 19.79 0 01-3-8.59A2 2 0 012.18 1H5.18A2 2 0 017 2.72c.32 1.48.81 2.92 1.46 4.28L6.94 8.52a16.07 16.07 0 007.54 7.54l1.52-1.52c1.37.65 2.8 1.14 4.28 1.46A2 2 0 0122 16.92z"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+          </div>
+          <div>
+            <div class="detail-label">Emergency Contacts</div>
+            <div class="detail-value" id="p-emergency">—</div>
+          </div>
+        </div>
+        <!-- Insurance -->
+        <div class="detail-row">
+          <div class="detail-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#072635" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </div>
+          <div>
+            <div class="detail-label">Insurance Provider</div>
+            <div class="detail-value" id="p-insurance">—</div>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn-all-info">Show All Information</button>
+    </div>
+
+    <!-- Vitals (3-column grid) -->
+    <div class="vitals-row">
+      <!-- Respiratory Rate -->
+      <div class="vital-card blue">
+        <div class="vital-icon-wrap">
+          <svg width="48" height="48" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="32" cy="32" r="32" fill="#C8E6F5"/>
+            <path d="M12 34c3-6 6 0 9 0s7-8 10-3 3 8 7 3" stroke="#2196F3" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            <path d="M38 34c2 4 5 4 8 0" stroke="#2196F3" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+          </svg>
+        </div>
+        <div class="vital-label">Respiratory Rate</div>
+        <div class="vital-val" id="v-resp">— bpm</div>
+        <div class="vital-trend">
+          <svg id="v-resp-icon" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+          <span id="v-resp-level">—</span>
+        </div>
+      </div>
+
+      <!-- Temperature -->
+      <div class="vital-card pink">
+        <div class="vital-icon-wrap">
+          <svg width="48" height="48" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="32" cy="32" r="32" fill="#FFDDE9"/>
+            <rect x="29" y="15" width="6" height="20" rx="3" fill="#FF4D8B"/>
+            <circle cx="32" cy="43" r="7" fill="#FF4D8B"/>
+            <rect x="29" y="22" width="6" height="14" rx="0" fill="#FF9AC1"/>
+          </svg>
+        </div>
+        <div class="vital-label">Temperature</div>
+        <div class="vital-val" id="v-temp">—°F</div>
+        <div class="vital-trend">
+          <svg id="v-temp-icon" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+          <span id="v-temp-level">—</span>
+        </div>
+      </div>
+
+      <!-- Heart Rate -->
+      <div class="vital-card pink" style="background:#FFE6F1;">
+        <div class="vital-icon-wrap">
+          <svg width="48" height="48" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="32" cy="32" r="32" fill="#FFDDE9"/>
+            <path d="M32 47S14 36 14 25a10 10 0 0118-6 10 10 0 0118 6c0 11-18 22-18 22z" fill="#FF4D8B" stroke="#FF4D8B" stroke-width="1"/>
+          </svg>
+        </div>
+        <div class="vital-label">Heart Rate</div>
+        <div class="vital-val" id="v-heart">— bpm</div>
+        <div class="vital-trend">
+          <svg id="v-heart-icon" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+          <span id="v-heart-level">—</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lab Results -->
+    <div class="card-labs">
+      <h3>Lab Results</h3>
+      <ul class="lab-list" id="lab-list">
+        <!-- populated by JS -->
+      </ul>
+    </div>
+
+  </aside>
+</main>
+
+<!-- ═══════════════════════ SCRIPT ═══════════════════════ -->
+<script>
+'use strict';
+
+/* ──────────────────── CONFIG ──────────────────── */
+const API_URL      = 'https://fedskillstest.coalitiontechnologies.workers.dev';
+const API_USER     = 'coalition';
+const API_PASS     = 'skills-test';
+const TARGET_NAME  = 'Jessica Taylor';
+
+let allPatients     = [];
+let activePatient   = null;
+let bpChart         = null;
+let activeBPMonths  = 6;
+
+/* ──────────────────── FETCH ──────────────────── */
+async function loadData() {
+  const b64 = btoa(`${API_USER}:${API_PASS}`);
+  const res  = await fetch(API_URL, {
+    headers: { 'Authorization': `Basic ${b64}` }
+  });
+  if (!res.ok) throw new Error(`API responded with status ${res.status}`);
+  return res.json();
+}
+
+/* ──────────────────── PATIENT LIST ──────────────────── */
+function renderPatientList(patients, selected) {
+  const ul = document.getElementById('patient-list');
+  ul.innerHTML = '';
+
+  patients.forEach(p => {
+    const li = document.createElement('li');
+    li.className = 'patient-card' + (p.name === selected.name ? ' is-active' : '');
+    li.setAttribute('role', 'button');
+    li.setAttribute('tabindex', '0');
+    li.setAttribute('aria-label', `Select patient ${p.name}`);
+
+    li.innerHTML = `
+      <img
+        src="${p.profile_picture || ''}"
+        alt="${p.name}"
+        class="pt-avatar"
+        onerror="this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(p.name)}&background=E0F3FA&color=072635&bold=true&size=96'"
+      />
+      <div class="pt-body">
+        <div class="pt-name">${p.name}</div>
+        <div class="pt-sub">${p.gender}, ${p.age}</div>
+      </div>
+      <div class="pt-more">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+          <circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/>
+        </svg>
+      </div>
+    `;
+
+    li.addEventListener('click', () => selectPatient(p));
+    li.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') selectPatient(p); });
+    ul.appendChild(li);
+  });
+}
+
+/* ──────────────────── SELECT PATIENT ──────────────────── */
+function selectPatient(patient) {
+  activePatient = patient;
+
+  // Highlight card
+  document.querySelectorAll('.patient-card').forEach(el => {
+    el.classList.toggle('is-active', el.querySelector('.pt-name')?.textContent === patient.name);
+  });
+
+  renderProfile(patient);
+  renderBPChart(patient, activeBPMonths);
+  renderDiagList(patient);
+  renderVitals(patient);
+  renderLabResults(patient);
+}
+
+/* ──────────────────── PROFILE ──────────────────── */
+function renderProfile(p) {
+  setEl('p-avatar', null, p.profile_picture || '');
+  setEl('p-name',  p.name);
+  setEl('p-meta',  `${p.gender} | ${p.age} years`);
+  setEl('p-dob',   p.date_of_birth  || '—');
+  setEl('p-gender',p.gender         || '—');
+  setEl('p-phone', p.phone_number   || '—');
+  setEl('p-emergency', p.emergency_contact || '—');
+  setEl('p-insurance', p.insurance_type    || '—');
+
+  // Sync avatar onerror fallback
+  const avatar = document.getElementById('p-avatar');
+  if (avatar) {
+    avatar.onerror = () => {
+      avatar.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(p.name)}&background=E0F3FA&color=072635&bold=true&size=200`;
+    };
+  }
+}
+
+function setEl(id, text, src) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (src !== undefined) el.src = src;
+  if (text !== undefined) el.textContent = text;
+}
+
+/* ──────────────────── BP CHART ──────────────────── */
+function renderBPChart(patient, months) {
+  const history = patient.diagnosis_history || [];
+
+  // Slice to requested window
+  const data = months === 'all' ? history : history.slice(-months);
+
+  const labels    = data.map(h => `${h.month.slice(0,3)}, ${h.year}`);
+  const sysValues = data.map(h => h.blood_pressure?.systolic?.value  ?? null);
+  const diaValues = data.map(h => h.blood_pressure?.diastolic?.value ?? null);
+
+  // Update legend from most recent entry
+  const last = data[data.length - 1];
+  if (last) {
+    const sysLevel = last.blood_pressure?.systolic?.levels  || '';
+    const diaLevel = last.blood_pressure?.diastolic?.levels || '';
+
+    setEl('sys-val', String(last.blood_pressure?.systolic?.value  ?? '—'));
+    setEl('dia-val', String(last.blood_pressure?.diastolic?.value ?? '—'));
+    setEl('sys-trend-text', sysLevel);
+    setEl('dia-trend-text', diaLevel);
+
+    setArrow('sys-arrow', sysLevel);
+    setArrow('dia-arrow', diaLevel);
+  }
+
+  // Destroy old chart
+  if (bpChart) { bpChart.destroy(); bpChart = null; }
+
+  const ctx = document.getElementById('bp-chart').getContext('2d');
+
+  bpChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Systolic',
+          data: sysValues,
+          borderColor: '#E66FD2',
+          backgroundColor: 'rgba(230,111,210,0.10)',
+          borderWidth: 2,
+          pointBackgroundColor: '#E66FD2',
+          pointBorderColor: '#fff',
+          pointBorderWidth: 2,
+          pointRadius: 6,
+          pointHoverRadius: 8,
+          tension: 0.42,
+          fill: false
+        },
+        {
+          label: 'Diastolic',
+          data: diaValues,
+          borderColor: '#8C6FE6',
+          backgroundColor: 'rgba(140,111,230,0.10)',
+          borderWidth: 2,
+          pointBackgroundColor: '#8C6FE6',
+          pointBorderColor: '#fff',
+          pointBorderWidth: 2,
+          pointRadius: 6,
+          pointHoverRadius: 8,
+          tension: 0.42,
+          fill: false
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#072635',
+          titleColor: '#aac7d5',
+          bodyColor: '#ffffff',
+          padding: 12,
+          cornerRadius: 10,
+          displayColors: true,
+          callbacks: {
+            label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y} mmHg`
+          }
+        }
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          border: { display: false },
+          ticks: { font: { size: 11, family: 'Manrope' }, color: '#707070' }
+        },
+        y: {
+          grid: { color: 'rgba(0,0,0,0.05)', drawBorder: false },
+          border: { display: false },
+          ticks: {
+            font: { size: 11, family: 'Manrope' },
+            color: '#707070',
+            stepSize: 20,
+            callback: v => v
+          },
+          min: 60,
+          max: 180
+        }
+      },
+      interaction: { mode: 'index', intersect: false }
+    }
+  });
+}
+
+function setArrow(id, level) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const isHigh = level.toLowerCase().includes('higher');
+  const isLow  = level.toLowerCase().includes('lower');
+  const isNorm = level.toLowerCase().includes('normal');
+
+  el.style.color = isHigh ? '#E53935' : isLow ? '#43A047' : '#707070';
+
+  if (isHigh) {
+    el.innerHTML = `<polyline points="18 15 12 9 6 15" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
+  } else if (isLow) {
+    el.innerHTML = `<polyline points="6 9 12 15 18 9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
+  }
+}
+
+/* ──────────────────── DIAGNOSTIC LIST ──────────────────── */
+function renderDiagList(patient) {
+  const tbody = document.getElementById('diag-tbody');
+  const list  = patient.diagnostic_list || [];
+
+  if (!list.length) {
+    tbody.innerHTML = `<tr><td colspan="3" style="text-align:center;color:#aaa;padding:20px;">No diagnoses recorded</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = list.map(d => {
+    const status = d.status || '';
+    let badgeClass = 'badge-inactive';
+    if (/active/i.test(status))        badgeClass = 'badge-active';
+    if (/observation/i.test(status))   badgeClass = 'badge-observation';
+    if (/cured/i.test(status))         badgeClass = 'badge-cured';
+
+    return `
+      <tr>
+        <td><strong>${escHtml(d.name)}</strong></td>
+        <td style="color:#707070;">${escHtml(d.description)}</td>
+        <td><span class="badge ${badgeClass}">${escHtml(status)}</span></td>
+      </tr>
+    `;
+  }).join('');
+}
+
+/* ──────────────────── VITALS ──────────────────── */
+function renderVitals(patient) {
+  const history = patient.diagnosis_history || [];
+  const last    = history[history.length - 1];
+  if (!last) return;
+
+  const { respiratory_rate, temperature, heart_rate } = last;
+
+  // Respiratory Rate
+  setEl('v-resp',       `${respiratory_rate?.value ?? '—'} bpm`);
+  setEl('v-resp-level',  respiratory_rate?.levels ?? '—');
+  styleVitalTrend('v-resp-icon', respiratory_rate?.levels);
+
+  // Temperature
+  setEl('v-temp',       `${temperature?.value ?? '—'}°F`);
+  setEl('v-temp-level',  temperature?.levels ?? '—');
+  styleVitalTrend('v-temp-icon', temperature?.levels);
+
+  // Heart Rate
+  setEl('v-heart',       `${heart_rate?.value ?? '—'} bpm`);
+  setEl('v-heart-level',  heart_rate?.levels ?? '—');
+  styleVitalTrend('v-heart-icon', heart_rate?.levels);
+}
+
+function styleVitalTrend(iconId, level) {
+  const el = document.getElementById(iconId);
+  if (!el) return;
+  if (!level) return;
+  const isHigh = /higher/i.test(level);
+  const isLow  = /lower/i.test(level);
+  el.style.color = isHigh ? '#E53935' : isLow ? '#43A047' : '#707070';
+  if (isLow) {
+    el.innerHTML = `<polyline points="6 9 12 15 18 9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
+  } else {
+    el.innerHTML = `<polyline points="18 15 12 9 6 15" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
+  }
+}
+
+/* ──────────────────── LAB RESULTS ──────────────────── */
+function renderLabResults(patient) {
+  const ul   = document.getElementById('lab-list');
+  const labs = patient.lab_results || [];
+
+  if (!labs.length) {
+    ul.innerHTML = `<li style="padding:12px 0;color:#aaa;text-align:center;">No lab results</li>`;
+    return;
+  }
+
+  ul.innerHTML = labs.map(lab => `
+    <li class="lab-item">
+      <span>${escHtml(lab)}</span>
+      <button class="lab-dl" title="Download ${escHtml(lab)}" aria-label="Download ${escHtml(lab)}">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+      </button>
+    </li>
+  `).join('');
+}
+
+/* ──────────────────── HELPERS ──────────────────── */
+function escHtml(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function showError(msg) {
+  const el = document.getElementById('error-banner');
+  el.textContent = '⚠ ' + msg;
+  el.style.display = 'block';
+}
+
+function hideLoading() {
+  const el = document.getElementById('loading-screen');
+  el.style.opacity = '0';
+  el.style.transition = 'opacity .3s';
+  setTimeout(() => el.remove(), 300);
+}
+
+/* ──────────────────── MONTH FILTER ──────────────────── */
+document.getElementById('bp-months-select').addEventListener('change', function () {
+  const val = this.value;
+  activeBPMonths = val === 'all' ? 'all' : parseInt(val, 10);
+  if (activePatient) renderBPChart(activePatient, activeBPMonths);
+});
+
+/* ──────────────────── INIT ──────────────────── */
+(async function init() {
+  try {
+    allPatients = await loadData();
+
+    // Default: Jessica Taylor; fallback to first
+    const jessica = allPatients.find(p => p.name === TARGET_NAME) || allPatients[0];
+
+    renderPatientList(allPatients, jessica);
+    selectPatient(jessica);
+
+  } catch (err) {
+    console.error(err);
+    showError(`Could not load data: ${err.message}. Please check your connection.`);
+    // Show a helpful message in the patient list too
+    const ul = document.getElementById('patient-list');
+    ul.innerHTML = `<li style="padding:20px;color:#c00;font-size:.875rem;">Failed to load patients.<br><small>${escHtml(err.message)}</small></li>`;
+  } finally {
+    hideLoading();
+  }
+})();
+</script>
+</body>
+</html>
